@@ -334,8 +334,40 @@ export class BufferTikTokProvider extends SocialAbstract implements SocialProvid
     return [7, 30];
   }
 
-  async analytics(): Promise<AnalyticsData[]> {
-    return [];
+  async analytics(
+    integrationId: string,
+    accessToken: string,
+    date: number
+  ): Promise<AnalyticsData[]> {
+    const channelData = await this.graphql(
+      accessToken,
+      `query ChannelOrganization { channel(input: { id: ${JSON.stringify(integrationId)} }) { organizationId } }`
+    );
+    const organizationId = channelData?.channel?.organizationId;
+    if (!organizationId) return [];
+
+    const startDateTime = dayjs()
+      .subtract(Math.max(date, 1) - 1, 'day')
+      .startOf('day')
+      .toISOString();
+    const endDateTime = dayjs().startOf('day').toISOString();
+    const data = await this.graphql(
+      accessToken,
+      `query ChannelMetrics { aggregatedPostMetrics(input: { organizationId: ${JSON.stringify(organizationId)}, channelIds: [${JSON.stringify(integrationId)}], startDateTime: ${JSON.stringify(startDateTime)}, endDateTime: ${JSON.stringify(endDateTime)} }) { metrics { type name value unit } metricsUpdatedAt } }`
+    );
+    return (data?.aggregatedPostMetrics?.metrics || []).map((m: any) => ({
+      label: m.name || m.type,
+      percentageChange: 0,
+      data: [
+        {
+          total: String(m.value ?? 0),
+          date: dayjs(
+            data?.aggregatedPostMetrics?.metricsUpdatedAt || undefined
+          ).format('YYYY-MM-DD'),
+        },
+      ],
+      ...(m.unit === 'percentage' ? { average: true } : {}),
+    }));
   }
 
   async postAnalytics(
