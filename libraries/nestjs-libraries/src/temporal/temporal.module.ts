@@ -1,6 +1,7 @@
 import { TemporalModule } from 'nestjs-temporal-core';
 import { socialIntegrationList } from '@gitroom/nestjs-libraries/integrations/integration.manager';
 import { emailQueues } from '@gitroom/nestjs-libraries/temporal/email.queues';
+import { integrationWorkerMappings } from '@gitroom/nestjs-libraries/temporal/integration.worker.mapping';
 
 export const getTemporalModule = (
   isWorkers: boolean,
@@ -39,15 +40,10 @@ export const getTemporalModule = (
     ...(isWorkers
       ? {
           workers: [
-            ...[
+            ...integrationWorkerMappings([
               { identifier: 'main', maxConcurrentJob: undefined },
               ...socialIntegrationList,
-            ]
-              .filter((f) => f.identifier.indexOf('-') === -1)
-              .map((integration) => ({
-                integration,
-                taskQueue: integration.identifier.split('-')[0],
-              }))
+            ])
               .filter(({ taskQueue }) => !excludeQueues.includes(taskQueue))
               .map(({ integration, taskQueue }) => {
                 // Split the per-provider cap across the servers sharing this

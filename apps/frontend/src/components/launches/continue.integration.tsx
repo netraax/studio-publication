@@ -102,12 +102,29 @@ export const ContinueIntegration: FC<{
       };
     }
 
+    const customFieldsKey = `postiz-custom-fields:${searchParams.state || ''}`;
+    let storedCustomFieldsCode: string | null = null;
+    try {
+      storedCustomFieldsCode =
+        typeof window !== 'undefined' && searchParams.state
+          ? sessionStorage.getItem(customFieldsKey)
+          : null;
+    } catch (err) {}
+    if (storedCustomFieldsCode) {
+      return { ...searchParams, code: storedCustomFieldsCode };
+    }
+
     return searchParams;
   }, []);
 
   useEffect(() => {
     (async () => {
       const timezone = String(newDayjs().utcOffset());
+      try {
+        if (searchParams.state) {
+          sessionStorage.removeItem(`postiz-custom-fields:${searchParams.state}`);
+        }
+      } catch (err) {}
 
       // Try public endpoint first (handles both public and fallback scenarios)
       let data = await fetch(`/integrations/social-connect/${provider}`, {

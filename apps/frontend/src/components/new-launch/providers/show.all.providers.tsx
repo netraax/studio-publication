@@ -95,6 +95,14 @@ export const Providers = [
     component: TiktokProvider,
   },
   {
+    identifier: 'zernio-tiktok',
+    component: TiktokProvider,
+  },
+  {
+    identifier: 'buffer-tiktok',
+    component: TiktokProvider,
+  },
+  {
     identifier: 'pinterest',
     component: PinterestProvider,
   },

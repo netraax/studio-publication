@@ -30,9 +30,14 @@ const TikTokSettings: FC<{
   // Music and location come from the Business API (v1.3) - the legacy Content
   // Posting API used by the "tiktok" identifier has no such fields.
   const isBusiness = integration?.identifier === 'tiktok-business';
+  const isBuffer = integration?.identifier === 'buffer-tiktok';
+  const isDistributionPartner =
+    isBuffer || integration?.identifier === 'zernio-tiktok';
 
   const isTitle = useMemo(() => {
-    return value?.[0]?.image?.some((p) => (p?.path?.indexOf?.('mp4') ?? -1) === -1);
+    return value?.[0]?.image?.some(
+      (p) => !/\.(mp4|mov|webm|m4v|avi)(\?|#|$)/i.test(p?.path || '')
+    );
   }, [value]);
 
   const hasMedia = (value?.[0]?.image?.length ?? 0) > 0;
@@ -50,6 +55,7 @@ const TikTokSettings: FC<{
   // stay mounted and registered: their values must survive the switch, and
   // TikTokDto still requires most of them at save time.
   const directPostOnly = clsx(isUploadMode && 'invisible h-0 overflow-hidden');
+  const bufferUnsupported = clsx(isBuffer && 'hidden');
 
   const tiktokRestrictionNotice = useMemo(() => {
     if (!hasMedia || !isVideo) return null;
@@ -91,13 +97,17 @@ const TikTokSettings: FC<{
         'Post content directly to TikTok'
       ),
     },
-    {
-      value: 'UPLOAD',
-      label: t(
-        'upload_content_to_tiktok_without_posting',
-        'Upload content to TikTok without posting it'
-      ),
-    },
+    ...(isDistributionPartner
+      ? []
+      : [
+          {
+            value: 'UPLOAD',
+            label: t(
+              'upload_content_to_tiktok_without_posting',
+              'Upload content to TikTok without posting it'
+            ),
+          },
+        ]),
   ];
   const yesNo = [
     {
@@ -133,7 +143,7 @@ const TikTokSettings: FC<{
         </div>
       )}
       {isTitle && <Input label="Title" {...register('title')} maxLength={89} />}
-      <div className={directPostOnly}>
+      <div className={clsx(directPostOnly, bufferUnsupported)}>
         <Select
           label={t('label_who_can_see_this_video', 'Who can see this video?')}
           disabled={isUploadMode}
@@ -149,7 +159,7 @@ const TikTokSettings: FC<{
           ))}
         </Select>
       </div>
-      <div className="text-[14px] mt-[10px] mb-[18px] text-balance">
+      <div className={clsx('text-[14px] mt-[10px] mb-[18px] text-balance', isDistributionPartner && 'hidden')}>
         {t(
           'choose_upload_without_posting_description',
           `Choose upload without posting if you want to review and edit your content within TikTok's app before publishing.
@@ -169,8 +179,41 @@ const TikTokSettings: FC<{
           </option>
         ))}
       </Select>
+      {isBuffer && (
+        <div className="bg-tableBorder p-[10px] mt-[10px] mb-[18px] rounded-[10px] text-[13px] text-balance">
+          {t(
+            'buffer_tiktok_supported_settings',
+            'Buffer publishing supports the photo title and the AI-generated label only. Privacy, interactions, music and commercial-content choices are rejected rather than silently ignored.'
+          )}
+        </div>
+      )}
+      {isDistributionPartner && (
+        <div className="bg-tableBorder p-[10px] mt-[10px] mb-[18px] rounded-[10px] flex flex-col gap-[12px]">
+          <div className="text-[13px] text-balance">
+            {t(
+              'tiktok_partner_consent_required',
+              'Before publication through this API partner, confirm that you reviewed the exact preview and expressly consent to publishing this content.'
+            )}
+          </div>
+          <Checkbox
+            variant="hollow"
+            label={t('content_preview_confirmed', 'I reviewed the content preview')}
+            {...register('content_preview_confirmed', {
+              value: false,
+            })}
+          />
+          <Checkbox
+            variant="hollow"
+            label={t('express_consent_given', 'I expressly consent to publication')}
+            {...register('express_consent_given', {
+              value: false,
+            })}
+          />
+        </div>
+      )}
       {isUploadMode && <div className="-mt-[23px] mb-[23px] text-red-600">After posting you fill find a notification inside your Inbox about your post (not content studio)</div>}
       <div className={clsx('flex flex-col', directPostOnly)}>
+        <div className={bufferUnsupported}>
         <Select
           label={
             isBusiness
@@ -200,6 +243,7 @@ const TikTokSettings: FC<{
                 'This feature available only for photos, it will add a default music that\n        you can change later.'
               )}
         </div>
+        </div>
         {isBusiness && (
           <div className="flex flex-col gap-[18px] mb-[24px]">
             {/* Random music replaces a manual choice for photos, so the
@@ -224,10 +268,11 @@ const TikTokSettings: FC<{
           </div>
         )}
         <hr className="mb-[15px] border-tableBorder" />
-        <div className="text-[14px] mb-[10px]">
+        <div className={clsx('text-[14px] mb-[10px]', bufferUnsupported)}>
           {t('tiktok_video_features', 'Video features')}
         </div>
         <div className="flex gap-[40px]">
+          <div className={bufferUnsupported}>
           <Checkbox
             variant="hollow"
             label={t('label_duet', 'Allow Duet')}
@@ -236,6 +281,8 @@ const TikTokSettings: FC<{
               value: false,
             })}
           />
+          </div>
+          <div className={bufferUnsupported}>
           <Checkbox
             label={t('label_stitch', 'Allow Stitch')}
             variant="hollow"
@@ -244,6 +291,7 @@ const TikTokSettings: FC<{
               value: false,
             })}
           />
+          </div>
           <Checkbox
             label={t('video_made_with_ai', 'Video made with AI')}
             variant="hollow"
@@ -253,8 +301,8 @@ const TikTokSettings: FC<{
             })}
           />
         </div>
-        <hr className="my-[15px] mb-[25px] border-tableBorder" />
-        <div className="flex flex-col gap-[20px]">
+        <hr className={clsx('my-[15px] mb-[25px] border-tableBorder', bufferUnsupported)} />
+        <div className={clsx('flex flex-col gap-[20px]', bufferUnsupported)}>
           <Checkbox
             label={t('label_comments', 'Allow Comments')}
             variant="hollow"
@@ -307,7 +355,7 @@ const TikTokSettings: FC<{
             )}
           </div>
         </div>
-        <div className={clsx(!disclose && 'invisible h-0 overflow-hidden', 'mt-[20px]')}>
+        <div className={clsx(!disclose && 'invisible h-0 overflow-hidden', 'mt-[20px]', bufferUnsupported)}>
           <Checkbox
             variant="hollow"
             label={t('label_your_brand', 'Your brand')}

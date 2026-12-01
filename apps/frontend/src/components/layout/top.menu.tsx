@@ -22,6 +22,15 @@ export const useMenuItem = () => {
 
   const firstMenu = [
     {
+      name: t('social_studio', 'Social Studio'),
+      icon: (
+        <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none">
+          <path d="M7.5 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm9 9a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0-12.8-6.2 2.6m6.2 5.9-6.2-2.4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      ),
+      path: '/social-studio',
+    },
+    {
       name: isGeneral ? t('calendar', 'Calendar') : t('launches', 'Launches'),
       icon: (
         <svg

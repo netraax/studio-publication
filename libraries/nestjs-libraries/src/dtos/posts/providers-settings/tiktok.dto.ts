@@ -146,6 +146,22 @@ export class TikTokDto {
   })
   brand_organic_toggle: boolean;
 
+  @IsBoolean()
+  @IsOptional()
+  @JSONSchema({
+    description:
+      'Required by API distribution partners that must attest the user reviewed the generated preview before publication. Native TikTok ignores this field.',
+  })
+  content_preview_confirmed?: boolean;
+
+  @IsBoolean()
+  @IsOptional()
+  @JSONSchema({
+    description:
+      'Required by API distribution partners that must attest the user expressly consented to publishing the reviewed content. Native TikTok ignores this field.',
+  })
+  express_consent_given?: boolean;
+
   @Type(() => TikTokMusic)
   @ValidateNested()
   @IsOptional()

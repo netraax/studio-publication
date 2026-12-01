@@ -176,6 +176,7 @@ export const CustomVariables: FC<{
   const { close, gotoUrl, identifier, variables, onboarding } = props;
   const fetch = useFetch();
   const modals = useModals();
+  const toaster = useToaster();
   const schema = useMemo(() => {
     return object({
       ...variables.reduce((aIcc, item) => {
@@ -219,11 +220,19 @@ export const CustomVariables: FC<{
         return;
       }
       const { url } = await response.json();
+      const encodedFields = Buffer.from(JSON.stringify(data)).toString('base64');
+      try {
+        sessionStorage.setItem(`postiz-custom-fields:${url}`, encodedFields);
+      } catch (err) {
+        toaster.show(
+          'Your browser blocked temporary session storage, so these credentials cannot be handed over safely.',
+          'warning'
+        );
+        return;
+      }
       modals.closeAll();
       gotoUrl(
-        `/integrations/social/${identifier}?state=${url}&code=${Buffer.from(
-          JSON.stringify(data)
-        ).toString('base64')}${onboarding ? '&onboarding=true' : ''}`
+        `/integrations/social/${identifier}?state=${url}${onboarding ? '&onboarding=true' : ''}`
       );
     },
     [variables, onboarding]
@@ -397,10 +406,20 @@ export const useExtensionConnect = () => {
           return;
         }
         const { url } = await response.json();
+        try {
+          sessionStorage.setItem(
+            `postiz-custom-fields:${url}`,
+            Buffer.from(JSON.stringify(cookieResponse.cookies)).toString('base64')
+          );
+        } catch (err) {
+          toaster.show(
+            'Your browser blocked temporary session storage, so the extension cookies cannot be handed over safely.',
+            'warning'
+          );
+          return;
+        }
         modal.closeAll();
-        window.location.href = `/integrations/social/${identifier}?state=${url}&code=${Buffer.from(
-          JSON.stringify(cookieResponse.cookies)
-        ).toString('base64')}${params.onboarding ? '&onboarding=true' : ''}`;
+        window.location.href = `/integrations/social/${identifier}?state=${url}${params.onboarding ? '&onboarding=true' : ''}`;
       } catch {
         toaster.show(
           t(

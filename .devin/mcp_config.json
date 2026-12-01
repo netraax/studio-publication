@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "postiz-social-studio": {
+      "url": "http://localhost:3100/mcp",
+      "transport": "http",
+      "headers": {
+        "Authorization": "Bearer ${env:POSTIZ_API_KEY}"
+      },
+      "disabled": true
+    }
+  }
+}

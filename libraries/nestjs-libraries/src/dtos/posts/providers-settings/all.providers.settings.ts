@@ -36,6 +36,8 @@ export type AllProvidersSettings =
   | ProviderExtension<'dribbble', DribbbleDto>
   | ProviderExtension<'tiktok', TikTokDto>
   | ProviderExtension<'tiktok-business', TikTokDto>
+  | ProviderExtension<'zernio-tiktok', TikTokDto>
+  | ProviderExtension<'buffer-tiktok', TikTokDto>
   | ProviderExtension<'discord', DiscordDto>
   | ProviderExtension<'slack', SlackDto>
   | ProviderExtension<'kick', KickDto>
@@ -76,6 +78,8 @@ export const allProviders = (setEmpty?: any) => {
     { value: DribbbleDto, name: 'dribbble' },
     { value: TikTokDto, name: 'tiktok' },
     { value: TikTokDto, name: 'tiktok-business' },
+    { value: TikTokDto, name: 'zernio-tiktok' },
+    { value: TikTokDto, name: 'buffer-tiktok' },
     { value: DiscordDto, name: 'discord' },
     { value: SlackDto, name: 'slack' },
     { value: KickDto, name: 'kick' },
