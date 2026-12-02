@@ -14,6 +14,7 @@ import { InstagramAudioSelector } from '@gitroom/frontend/components/new-launch/
 import { useIntegration } from '@gitroom/frontend/components/launches/helpers/use.integration';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { InstagramPreview } from '@gitroom/frontend/components/new-launch/providers/instagram/instagram.preview';
+import { Textarea } from '@gitroom/react/form/textarea';
 const postType = [
   {
     value: 'post',
@@ -35,7 +36,7 @@ const graduationStrategies = [
     label: 'Auto (based on performance)',
   },
 ];
-const InstagramCollaborators: FC<{
+export const InstagramCollaborators: FC<{
   values?: any;
 }> = (props) => {
   const t = useT();
@@ -43,10 +44,19 @@ const InstagramCollaborators: FC<{
   const { integration } = useIntegration();
   const postCurrentType = watch('post_type');
   const isTrialReel = watch('is_trial_reel');
+  const isBuffer = integration?.identifier === 'buffer-instagram';
   // The Audio API is only available with Facebook Login, not Instagram Login
   const supportsAudio = integration?.identifier === 'instagram';
   return (
     <>
+      {isBuffer && (
+        <div className="bg-tableBorder p-[10px] mb-[18px] rounded-[10px] text-[13px] text-balance">
+          {t(
+            'buffer_instagram_supported_settings',
+            'Instagram via Buffer supports posts, reels, carousels, stories, collaborators, trial reels, AI disclosure and one first comment. Instagram audio, locations and separate threaded comments are not transmitted.'
+          )}
+        </div>
+      )}
       <Select
         label="Post Type"
         {...register('post_type', {
@@ -70,7 +80,21 @@ const InstagramCollaborators: FC<{
         />
       )}
 
-      {postCurrentType === 'post' && (
+      {isBuffer && postCurrentType !== 'story' && (
+        <div className="mt-[18px]">
+          <Textarea
+            label={t('first_comment', 'First comment')}
+            name="first_comment"
+            className="min-h-[90px]"
+            placeholder={t(
+              'first_comment_placeholder',
+              'Optional first comment published with the post'
+            )}
+          />
+        </div>
+      )}
+
+      {postCurrentType === 'post' && !isBuffer && (
         <div className="mt-[18px]">
           <InstagramAudioSelector
             label={t(

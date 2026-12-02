@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { ZernioTikTokProvider } from '../libraries/nestjs-libraries/src/integrations/social/zernio.tiktok.provider';
 import { BufferTikTokProvider } from '../libraries/nestjs-libraries/src/integrations/social/buffer.tiktok.provider';
+import { BufferInstagramProvider } from '../libraries/nestjs-libraries/src/integrations/social/buffer.instagram.provider';
 import { integrationWorkerMappings } from '../libraries/nestjs-libraries/src/temporal/integration.worker.mapping';
 
 const integration: any = { id: 'integration-1' };
@@ -32,6 +33,7 @@ async function main() {
       { identifier: 'linkedin-page' },
       { identifier: 'zernio-tiktok' },
       { identifier: 'buffer-tiktok' },
+      { identifier: 'buffer-instagram' },
       { identifier: 'tiktok' },
       { identifier: 'tiktok-business' },
     ]).map((item) => item.taskQueue),
@@ -203,6 +205,76 @@ async function main() {
     }], integration),
     /public, direct, stable HTTPS/
   );
+
+  const bufferInstagram = new BufferInstagramProvider();
+  const instagramSettings = {
+    post_type: 'post',
+    collaborators: [{ label: '@creatorone' }],
+    made_with_ai: true,
+    is_trial_reel: true,
+    graduation_strategy: 'SS_PERFORMANCE',
+    first_comment: 'Premier commentaire',
+  } as any;
+  const instagramPost: any = {
+    id: 'instagram-post-1',
+    message: 'Reel test #vintalyze',
+    settings: instagramSettings,
+    media: [{ path: 'https://cdn.example.com/reel.mp4', url: 'https://cdn.example.com/reel.mp4', thumbnailTimestamp: 1200 }],
+  };
+
+  assert.equal(await bufferInstagram.checkValidity([[{ path: 'video.mp4' }]], instagramSettings), true);
+  assert.match(
+    String(await bufferInstagram.checkValidity([[{ path: 'video.webm' }]], instagramSettings)),
+    /MP4\/MOV/
+  );
+  assert.match(
+    String(await bufferInstagram.checkValidity([[{ path: 'video.mp4' }], []], instagramSettings)),
+    /First comment setting/
+  );
+  assert.match(
+    String(await bufferInstagram.checkValidity([[{ path: 'video.mp4' }]], { ...instagramSettings, audio: { id: 'audio-1' } })),
+    /does not transmit Instagram audio/
+  );
+  assert.match(
+    String(await bufferInstagram.checkValidity([[{ path: 'video.mp4' }, { path: 'image.jpg' }]], { ...instagramSettings, post_type: 'story' })),
+    /exactly one media item/
+  );
+
+  let bufferInstagramQuery = '';
+  let bufferInstagramCalls = 0;
+  (bufferInstagram as any).fetch = async (_url: string, init: any) => {
+    bufferInstagramCalls += 1;
+    bufferInstagramQuery = JSON.parse(init.body).query;
+    return { json: async () => ({ data: { createPost: { post: { id: 'buffer-instagram-post-1' } } } }) } as any;
+  };
+  const [bufferInstagramResult] = await bufferInstagram.post('0123456789abcdef01234568', 'key', [instagramPost], integration);
+  assert.equal(bufferInstagramResult.postId, 'buffer-instagram-post-1');
+  assert.match(bufferInstagramQuery, /type: reel/);
+  assert.match(bufferInstagramQuery, /shouldShareToFeed: true/);
+  assert.match(bufferInstagramQuery, /firstComment:/);
+  assert.match(bufferInstagramQuery, /collaborators: \["creatorone"\]/);
+  assert.match(bufferInstagramQuery, /isAiGenerated: true/);
+  assert.match(bufferInstagramQuery, /trialReelGraduationStrategy: automatic/);
+  assert.match(bufferInstagramQuery, /thumbnailOffset:\s*1200/);
+
+  const instagramCallsBeforeRejection = bufferInstagramCalls;
+  await assert.rejects(
+    bufferInstagram.post('0123456789abcdef01234568', 'key', [{
+      ...instagramPost,
+      settings: { ...instagramSettings, audio: { id: 'audio-1' } },
+    }], integration),
+    /does not transmit Instagram audio/
+  );
+  assert.equal(bufferInstagramCalls, instagramCallsBeforeRejection);
+  await assert.rejects(
+    bufferInstagram.post('0123456789abcdef01234568', 'key', [{
+      ...instagramPost,
+      media: [{ path: 'https://localhost:3100/uploads/reel.mp4', url: 'https://localhost:3100/uploads/reel.mp4' }],
+    }], integration),
+    /public, direct, stable HTTPS/
+  );
+  assert.equal(bufferInstagramCalls, instagramCallsBeforeRejection);
+
   console.log('social connector smoke tests passed');
 }
 

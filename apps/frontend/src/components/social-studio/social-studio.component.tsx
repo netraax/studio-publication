@@ -19,8 +19,8 @@ const targetNetworks = [
   {
     key: 'instagram',
     label: 'Instagram',
-    providers: ['instagram', 'instagram-standalone'],
-    recommendation: 'Connexion OAuth Postiz avec un compte Instagram professionnel.',
+    providers: ['buffer-instagram', 'instagram', 'instagram-standalone'],
+    recommendation: 'Buffer est recommandé pour un compte Instagram professionnel sans Page Facebook.',
   },
   {
     key: 'youtube',
@@ -41,6 +41,7 @@ const connectorLabels: Record<string, string> = {
   'zernio-tiktok': 'Zernio alternatif',
   tiktok: 'TikTok natif',
   'tiktok-business': 'TikTok Business',
+  'buffer-instagram': 'Buffer recommandé',
   instagram: 'Instagram',
   'instagram-standalone': 'Instagram direct',
   youtube: 'YouTube',

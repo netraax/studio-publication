@@ -7,7 +7,7 @@ Depuis Windows, double-cliquez sur les raccourcis du bureau :
 - `Studio Publication` pour démarrer Docker (PostgreSQL/Redis/Temporal), backend, orchestrateur et frontend, puis ouvrir le dashboard ;
 - `Arreter Studio Publication` pour arrêter les trois processus applicatifs Postiz lancés par le script.
 
-Ces raccourcis utilisent `wscript.exe` et des scripts PowerShell cachés : aucune fenêtre PowerShell ou terminal ne reste ouverte. Le raccourci de démarrage attend que le backend et le frontend répondent, puis crée un ticket local aléatoire valide 60 secondes et utilisable une seule fois pour ouvrir directement le dashboard authentifié. Ce ticket ne contient ni mot de passe ni clé API ; s'il expire ou a déjà été utilisé, Postiz retombe sur la page de connexion. Les commandes `START-SOCIAL-STUDIO.cmd` et `STOP-SOCIAL-STUDIO.cmd` restent disponibles pour un usage manuel, mais elles peuvent afficher une console.
+Ces raccourcis utilisent `wscript.exe` et des scripts PowerShell cachés : aucune fenêtre PowerShell ou terminal ne reste ouverte. Le script suit les vrais processus Node qui écoutent sur les ports 3100/3002/4200, et non le lanceur `pnpm` temporaire ; l'arrêt supprime donc correctement les processus applicatifs sans toucher au projet du port 3000. Le raccourci de démarrage attend que le backend et le frontend répondent, puis crée un ticket local aléatoire valide 60 secondes et utilisable une seule fois pour ouvrir directement le dashboard authentifié. Ce ticket ne contient ni mot de passe ni clé API ; s'il expire ou a déjà été utilisé, Postiz retombe sur la page de connexion. Les commandes `START-SOCIAL-STUDIO.cmd` et `STOP-SOCIAL-STUDIO.cmd` restent disponibles pour un usage manuel, mais elles peuvent afficher une console.
 
 URLs :
 
@@ -90,16 +90,21 @@ La gratuité de Zernio doit être revérifiée au moment de la connexion. La doc
 
 ## 5. Instagram, Facebook et YouTube
 
-Ces connecteurs utilisent les intégrations OAuth natives de Postiz. Ils nécessitent des applications développeur et des variables d’environnement complémentaires avant de pouvoir être testés réellement.
+### Instagram avec Buffer — connecteur recommandé
 
-### Instagram
+Le connecteur **Instagram via Buffer** permet d'utiliser un compte Instagram professionnel connecté dans Buffer par Instagram Login, sans créer de Page Facebook et sans créer d'application Meta.
 
 1. Convertissez le compte Instagram en compte professionnel ou créateur.
-2. Créez une application Meta.
-3. Configurez Instagram Login ou Facebook Login selon le mode choisi.
-4. Ajoutez les permissions de publication de contenu Instagram.
-5. Renseignez `INSTAGRAM_APP_ID` et `INSTAGRAM_APP_SECRET` dans `.env` sans les committer. Pour le mode Facebook Business, Postiz utilise aussi les variables Facebook.
-6. Redémarrez le backend puis cliquez sur Instagram dans le Social Studio.
+2. Dans Buffer, connectez ce compte Instagram comme channel en choisissant la connexion Instagram professionnelle.
+3. Dans le Social Studio, cliquez sur **Instagram via Buffer**.
+4. Collez la clé API Buffer et l'identifiant du channel Instagram.
+5. Cliquez sur Connect.
+
+Le connecteur supporte les posts image, Reels/vidéos MP4 ou MOV, carrousels, stories à un seul média, collaborateurs, trial reels, label contenu IA et un champ **First comment** transmis à Buffer. Il ne transmet pas la musique Instagram native, les localisations, stickers ou commentaires threadés séparés. Les commentaires multiples du composer sont donc désactivés pour ce connecteur.
+
+Comme pour TikTok, Buffer doit télécharger le média depuis une URL HTTPS publique stable au moment réel de la publication. Une URL `localhost` est acceptée dans un brouillon local mais refusée à la publication.
+
+Les connecteurs OAuth natifs Instagram/Facebook/YouTube restent disponibles, mais demandent leurs propres applications développeur et variables d'environnement. Les nouvelles applications Meta ne correspondent plus à l'ancien flux Instagram Standalone attendu par cette version de Postiz ; ne les utilisez pas sans adaptation explicite.
 
 ### Facebook Pages
 
@@ -185,28 +190,18 @@ Avant toute mise en production ou commercialisation, faites valider le modèle r
 Réellement vérifié en local :
 
 - PostgreSQL, Redis et Temporal démarrés.
-- Schéma Prisma synchronisé.
-- Backend disponible sur `http://localhost:3100`.
-- Orchestrator disponible sur `http://localhost:3002/health/status`.
-- Frontend disponible sur `http://localhost:4200`.
-- Compilation production frontend réussie, y compris TypeScript.
-- Calendrier Postiz ouvert en navigateur avec un compte local.
-- Écran `Social Studio` ouvert en navigateur.
-- Connecteurs Instagram, Facebook, YouTube, TikTok natif, TikTok Business, Zernio et Buffer visibles.
-- Modal Buffer affichant les champs `Buffer personal API key` et `Buffer TikTok channel id`.
-- Tests mockés des connecteurs passés avec `pnpm run test:social-connectors`, y compris cohérence des files Temporal (`buffer`/`zernio`), rejet des URLs localhost/IP privées/IPv6 internes, validations de consentement, rejet du mode UPLOAD non représentable, revalidation Buffer au moment de la publication, cycle Zernio `pending → completed`, erreurs sans identifiant de post et vérification de l’endpoint analytics Zernio
-- Les providers `buffer-tiktok` et `zernio-tiktok` sont associés au composer/prévisualisation TikTok du calendrier.
-- API publique locale authentifiée : `GET /public/v1/is-connected` retourne 200 avec la clé locale.
-- Test de bout en bout local sans réseau social : création d’un canal Buffer fictif clairement marqué TEST, puis création d’un vrai brouillon `DRAFT` via `POST /public/v1/posts` (id `cmx54przm0000tplcglwxeoyb`). Ce test n’a contacté ni Buffer ni TikTok.
+- Backend disponible sur `http://localhost:3100` ; orchestrateur sur `http://localhost:3002/health/status` ; frontend sur `http://localhost:4200`.
+- Cycle arrêt/démarrage testé après correction : les ports 3100/3002/4200 se ferment puis se rouvrent avec les vrais PID Node applicatifs.
+- Compilations production backend, orchestrateur et frontend réussies, y compris TypeScript.
+- Tests mockés des connecteurs passés avec `pnpm run test:social-connectors`, y compris URLs localhost/IP privées rejetées, validations TikTok, files Temporal et métadonnées Instagram Buffer.
+- Canal TikTok réel `vintalyze` connecté via Buffer ; analytics réels accessibles, actuellement à zéro faute de publication.
+- Canal Instagram réel `vintalyze` connecté via Buffer sans Page Facebook ; endpoint analytics local répond HTTP 200 avec les métriques Buffer disponibles, actuellement à zéro faute de publication.
+- Premier brouillon TikTok local créé avec une vidéo importée ; aucune publication réelle effectuée.
 
 Non encore testé réellement :
 
-- connexion d’un compte social réel ;
-- création d’un brouillon avec un vrai média ;
-- publication programmée de bout en bout ;
-- analytics réels ;
-- comportement réel des statuts asynchrones Zernio contre un vrai compte (le cycle `pending → published/failed` est implémenté et testé en mock, mais pas encore observé sur l’API réelle) ;
-- aucune statistique réelle tant qu’aucun compte social réel n’est connecté ;
+- publication ou programmation réelle de bout en bout ;
+- comportement réel des statuts asynchrones Zernio contre un vrai compte ;
 - agent Copilot intégré, dont l’endpoint `/copilot/chat/info` retourne actuellement 404 dans cette version locale.
 
 Aucune publication publique réelle n’a été effectuée.

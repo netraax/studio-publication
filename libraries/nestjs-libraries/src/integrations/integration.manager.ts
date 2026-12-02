@@ -15,6 +15,7 @@ import { TiktokProvider } from '@gitroom/nestjs-libraries/integrations/social/ti
 import { TiktokBusinessProvider } from '@gitroom/nestjs-libraries/integrations/social/tiktok.business.provider';
 import { ZernioTikTokProvider } from '@gitroom/nestjs-libraries/integrations/social/zernio.tiktok.provider';
 import { BufferTikTokProvider } from '@gitroom/nestjs-libraries/integrations/social/buffer.tiktok.provider';
+import { BufferInstagramProvider } from '@gitroom/nestjs-libraries/integrations/social/buffer.instagram.provider';
 import { PinterestProvider } from '@gitroom/nestjs-libraries/integrations/social/pinterest.provider';
 import { DribbbleProvider } from '@gitroom/nestjs-libraries/integrations/social/dribbble.provider';
 import { LinkedinPageProvider } from '@gitroom/nestjs-libraries/integrations/social/linkedin.page.provider';
@@ -57,6 +58,7 @@ export const socialIntegrationList: Array<SocialAbstract & SocialProvider> = [
   new TiktokBusinessProvider(),
   new ZernioTikTokProvider(),
   new BufferTikTokProvider(),
+  new BufferInstagramProvider(),
   new PinterestProvider(),
   new DribbbleProvider(),
   new DiscordProvider(),
