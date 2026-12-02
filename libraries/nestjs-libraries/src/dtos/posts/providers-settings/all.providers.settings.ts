@@ -11,6 +11,7 @@ import { KickDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings
 import { TwitchDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/twitch.dto';
 import { InstagramDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/instagram.dto';
 import { BufferInstagramDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/buffer.instagram.dto';
+import { BufferYoutubeDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/buffer.youtube.dto';
 import { LinkedinDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/linkedin.dto';
 import { IsIn } from 'class-validator';
 import { MediumSettingsDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/medium.settings.dto';
@@ -40,6 +41,7 @@ export type AllProvidersSettings =
   | ProviderExtension<'zernio-tiktok', TikTokDto>
   | ProviderExtension<'buffer-tiktok', TikTokDto>
   | ProviderExtension<'buffer-instagram', BufferInstagramDto>
+  | ProviderExtension<'buffer-youtube', BufferYoutubeDto>
   | ProviderExtension<'discord', DiscordDto>
   | ProviderExtension<'slack', SlackDto>
   | ProviderExtension<'kick', KickDto>
@@ -83,6 +85,7 @@ export const allProviders = (setEmpty?: any) => {
     { value: TikTokDto, name: 'zernio-tiktok' },
     { value: TikTokDto, name: 'buffer-tiktok' },
     { value: BufferInstagramDto, name: 'buffer-instagram' },
+    { value: BufferYoutubeDto, name: 'buffer-youtube' },
     { value: DiscordDto, name: 'discord' },
     { value: SlackDto, name: 'slack' },
     { value: KickDto, name: 'kick' },

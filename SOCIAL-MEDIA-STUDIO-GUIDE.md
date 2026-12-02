@@ -15,7 +15,11 @@ URLs :
 - Backend API : http://localhost:3100
 - Orchestrateur : http://localhost:3002/health/status
 
-Les journaux sont dans `.studio-run\logs`. L'infrastructure Docker reste volontairement active à l'arrêt pour éviter des redémarrages lents ; pour l'arrêter aussi :
+Les journaux sont dans `.studio-run\logs`. Si Docker Desktop n'est pas lancé, le script de démarrage le lance automatiquement et attend que le moteur soit prêt.
+
+La mémoire de la VM Docker (WSL2) est limitée à 3 Go et 4 processeurs par le fichier `%USERPROFILE%\.wslconfig` ; sans cette limite, WSL2 prend par défaut 50 % de la RAM du PC. Supprimer ce fichier puis redémarrer Docker Desktop restaure le comportement par défaut.
+
+L'infrastructure Docker reste volontairement active à l'arrêt pour éviter des redémarrages lents ; pour l'arrêter aussi :
 
 ```bash
 docker compose -f docker-compose.dev.yaml stop postiz-postgres postiz-redis temporal
@@ -114,7 +118,18 @@ Les connecteurs OAuth natifs Instagram/Facebook/YouTube restent disponibles, mai
 4. Configurez `FACEBOOK_APP_ID` et `FACEBOOK_APP_SECRET` dans `.env`.
 5. Connectez la Page depuis le Social Studio.
 
-### YouTube
+### YouTube avec Buffer — connecteur recommandé
+
+Le connecteur **YouTube via Buffer** est recommandé : Buffer est une application Google déjà vérifiée, donc aucune application Google Cloud à créer, pas de reconnexion hebdomadaire et pas de restriction « vidéo privée forcée » qui frappe les applications Google non auditées.
+
+1. Dans Buffer, connectez votre chaîne YouTube comme channel.
+2. Dans le Social Studio, cliquez sur **YouTube via Buffer**.
+3. Collez la clé API Buffer et l'identifiant du channel YouTube.
+4. Cliquez sur Connect.
+
+Le connecteur publie exactement une vidéo MP4/MOV par post. Le texte du post devient la description YouTube et le titre est obligatoire. Réglages supportés : confidentialité (public/privé/non répertorié), type vidéo normale ou Short, contenu pour enfants, licence standard ou Creative Commons, notification des abonnés, autorisation d'intégration et label contenu IA. Les tags et la miniature personnalisée ne sont pas transmis par Buffer ; à définir sur YouTube après publication si besoin. Comme pour les autres connecteurs Buffer, le média doit être une URL HTTPS publique stable au moment de la publication.
+
+### YouTube avec le connecteur OAuth natif (alternatif)
 
 1. Créez un projet Google Cloud.
 2. Activez YouTube Data API v3.
@@ -123,7 +138,7 @@ Les connecteurs OAuth natifs Instagram/Facebook/YouTube restent disponibles, mai
 5. Ajoutez `YOUTUBE_CLIENT_ID` et `YOUTUBE_CLIENT_SECRET` dans `.env`.
 6. Connectez YouTube depuis le Social Studio.
 
-Le quota standard YouTube permet environ 100 uploads/jour, mais Google peut appliquer ses propres contrôles et limitations.
+Attention : en mode test, le token expire tous les 7 jours et les vidéos uploadées par une application Google non vérifiée sont verrouillées en privé. Le quota standard YouTube permet environ 100 uploads/jour.
 
 ## 6. Vidéos locales, import et URLs publiques temporaires
 

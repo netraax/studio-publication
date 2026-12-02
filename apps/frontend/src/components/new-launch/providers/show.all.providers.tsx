@@ -10,6 +10,7 @@ import FacebookProvider from '@gitroom/frontend/components/new-launch/providers/
 import InstagramProvider from '@gitroom/frontend/components/new-launch/providers/instagram/instagram.collaborators';
 import BufferInstagramProvider from '@gitroom/frontend/components/new-launch/providers/instagram/buffer.instagram.provider';
 import YoutubeProvider from '@gitroom/frontend/components/new-launch/providers/youtube/youtube.provider';
+import BufferYoutubeProvider from '@gitroom/frontend/components/new-launch/providers/youtube/buffer.youtube.provider';
 import TiktokProvider from '@gitroom/frontend/components/new-launch/providers/tiktok/tiktok.provider';
 import PinterestProvider from '@gitroom/frontend/components/new-launch/providers/pinterest/pinterest.provider';
 import DribbbleProvider from '@gitroom/frontend/components/new-launch/providers/dribbble/dribbble.provider';
@@ -86,6 +87,10 @@ export const Providers = [
   {
     identifier: 'buffer-instagram',
     component: BufferInstagramProvider,
+  },
+  {
+    identifier: 'buffer-youtube',
+    component: BufferYoutubeProvider,
   },
   {
     identifier: 'youtube',

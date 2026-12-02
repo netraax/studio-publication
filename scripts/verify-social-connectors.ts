@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { ZernioTikTokProvider } from '../libraries/nestjs-libraries/src/integrations/social/zernio.tiktok.provider';
 import { BufferTikTokProvider } from '../libraries/nestjs-libraries/src/integrations/social/buffer.tiktok.provider';
 import { BufferInstagramProvider } from '../libraries/nestjs-libraries/src/integrations/social/buffer.instagram.provider';
+import { BufferYoutubeProvider } from '../libraries/nestjs-libraries/src/integrations/social/buffer.youtube.provider';
 import { integrationWorkerMappings } from '../libraries/nestjs-libraries/src/temporal/integration.worker.mapping';
 
 const integration: any = { id: 'integration-1' };
@@ -34,6 +35,7 @@ async function main() {
       { identifier: 'zernio-tiktok' },
       { identifier: 'buffer-tiktok' },
       { identifier: 'buffer-instagram' },
+      { identifier: 'buffer-youtube' },
       { identifier: 'tiktok' },
       { identifier: 'tiktok-business' },
     ]).map((item) => item.taskQueue),
@@ -274,6 +276,89 @@ async function main() {
     /public, direct, stable HTTPS/
   );
   assert.equal(bufferInstagramCalls, instagramCallsBeforeRejection);
+
+
+  const bufferYoutube = new BufferYoutubeProvider();
+  const youtubeSettings = {
+    title: 'Titre video test',
+    type: 'public',
+    selfDeclaredMadeForKids: 'no',
+    video_type: 'short',
+    license: 'youtube',
+    notify_subscribers: true,
+    embeddable: true,
+    made_with_ai: true,
+  } as any;
+  const youtubePost: any = {
+    id: 'youtube-post-1',
+    message: 'Description video #vintalyze',
+    settings: youtubeSettings,
+    media: [{ path: 'https://cdn.example.com/video.mp4', url: 'https://cdn.example.com/video.mp4', thumbnailTimestamp: 800 }],
+  };
+
+  assert.equal(await bufferYoutube.checkValidity([[{ path: 'video.mp4' }]], youtubeSettings), true);
+  assert.match(
+    String(await bufferYoutube.checkValidity([[]], youtubeSettings)),
+    /exactly one video/
+  );
+  assert.match(
+    String(await bufferYoutube.checkValidity([[{ path: 'video.mp4' }, { path: 'video2.mp4' }]], youtubeSettings)),
+    /exactly one video/
+  );
+  assert.match(
+    String(await bufferYoutube.checkValidity([[{ path: 'video.webm' }]], youtubeSettings)),
+    /MP4\/MOV/
+  );
+  assert.match(
+    String(await bufferYoutube.checkValidity([[{ path: 'video.mp4' }]], { ...youtubeSettings, title: '' })),
+    /requires a video title/
+  );
+  assert.match(
+    String(await bufferYoutube.checkValidity([[{ path: 'video.mp4' }], []], youtubeSettings)),
+    /threaded comments/
+  );
+
+  let bufferYoutubeQuery = '';
+  let bufferYoutubeCalls = 0;
+  (bufferYoutube as any).fetch = async (_url: string, init: any) => {
+    bufferYoutubeCalls += 1;
+    bufferYoutubeQuery = JSON.parse(init.body).query;
+    return { json: async () => ({ data: { createPost: { post: { id: 'buffer-youtube-post-1' } } } }) } as any;
+  };
+  const [bufferYoutubeResult] = await bufferYoutube.post('0123456789abcdef01234569', 'key', [youtubePost], integration);
+  assert.equal(bufferYoutubeResult.postId, 'buffer-youtube-post-1');
+  assert.match(bufferYoutubeQuery, /youtube: \{/);
+  assert.match(bufferYoutubeQuery, /title: "Titre video test"/);
+  assert.match(bufferYoutubeQuery, /privacy: public/);
+  assert.match(bufferYoutubeQuery, /madeForKids: false/);
+  assert.match(bufferYoutubeQuery, /type: short/);
+  assert.match(bufferYoutubeQuery, /license: youtube/);
+  assert.match(bufferYoutubeQuery, /notifySubscribers: true/);
+  assert.match(bufferYoutubeQuery, /embeddable: true/);
+  assert.match(bufferYoutubeQuery, /isAiGenerated: true/);
+  assert.match(bufferYoutubeQuery, /thumbnailOffset:\s*800/);
+
+  const youtubeAutoPost: any = { ...youtubePost, settings: { ...youtubeSettings, video_type: 'auto' } };
+  await bufferYoutube.post('0123456789abcdef01234569', 'key', [youtubeAutoPost], integration);
+  assert.ok(!/type: short/.test(bufferYoutubeQuery), 'auto must not send a video type');
+  assert.ok(!/type: regularVideo/.test(bufferYoutubeQuery), 'auto must not send a video type');
+
+  const youtubeCallsBeforeRejection = bufferYoutubeCalls;
+  await assert.rejects(
+    bufferYoutube.post('0123456789abcdef01234569', 'key', [{
+      ...youtubePost,
+      media: [{ path: 'https://localhost:3100/uploads/video.mp4', url: 'https://localhost:3100/uploads/video.mp4' }],
+    }], integration),
+    /public, direct, stable HTTPS/
+  );
+  await assert.rejects(
+    bufferYoutube.post('0123456789abcdef01234569', 'key', [{
+      ...youtubePost,
+      media: [{ path: 'https://cdn.example.com/image.png', url: 'https://cdn.example.com/image.png' }],
+    }], integration),
+    /MP4\/MOV/
+  );
+  assert.equal(bufferYoutubeCalls, youtubeCallsBeforeRejection);
 
   console.log('social connector smoke tests passed');
 }

@@ -25,8 +25,8 @@ const targetNetworks = [
   {
     key: 'youtube',
     label: 'YouTube',
-    providers: ['youtube'],
-    recommendation: 'Connexion OAuth Postiz avec un projet Google Cloud et la YouTube Data API.',
+    providers: ['buffer-youtube', 'youtube'],
+    recommendation: 'Buffer est recommandé : aucune application Google Cloud à créer et aucune restriction de vidéo privée.',
   },
   {
     key: 'facebook',
@@ -44,7 +44,8 @@ const connectorLabels: Record<string, string> = {
   'buffer-instagram': 'Buffer recommandé',
   instagram: 'Instagram',
   'instagram-standalone': 'Instagram direct',
-  youtube: 'YouTube',
+  'buffer-youtube': 'Buffer recommandé',
+  youtube: 'YouTube OAuth Google',
   facebook: 'Facebook',
 };
 

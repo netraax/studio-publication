@@ -18,6 +18,26 @@ function Get-PortOwner($port) {
 }
 
 Write-Host 'Starting PostgreSQL, Redis and Temporal containers...'
+$dockerDesktop = Join-Path $env:LOCALAPPDATA 'Programs\DockerDesktop\Docker Desktop.exe'
+$daemonReady = $false
+try {
+  docker info 2>$null | Out-Null
+  if ($LASTEXITCODE -eq 0) { $daemonReady = $true }
+} catch {}
+if (-not $daemonReady -and (Test-Path $dockerDesktop)) {
+  Write-Host 'Docker Desktop is not running, launching it...'
+  Start-Process -FilePath $dockerDesktop -WindowStyle Hidden
+  $deadline = (Get-Date).AddMinutes(3)
+  while ((Get-Date) -lt $deadline -and -not $daemonReady) {
+    Start-Sleep -Seconds 5
+    docker info 2>$null | Out-Null
+    if ($LASTEXITCODE -eq 0) { $daemonReady = $true }
+  }
+}
+if (-not $daemonReady) {
+  Write-Host 'ERROR: Docker daemon is not available. Start Docker Desktop manually and retry.'
+  exit 1
+}
 docker compose -f (Join-Path $root 'docker-compose.dev.yaml') up -d postiz-postgres postiz-redis temporal | Out-Host
 
 function Start-StudioProcess($name, $filter, $port) {
