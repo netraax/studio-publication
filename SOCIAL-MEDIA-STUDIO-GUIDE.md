@@ -7,7 +7,7 @@ Depuis Windows, double-cliquez sur les raccourcis du bureau :
 - `Studio Publication` pour démarrer Docker (PostgreSQL/Redis/Temporal), backend, orchestrateur et frontend, puis ouvrir le dashboard ;
 - `Arreter Studio Publication` pour arrêter les trois processus applicatifs Postiz lancés par le script.
 
-Ces raccourcis utilisent `wscript.exe` et des scripts PowerShell cachés : aucune fenêtre PowerShell ou terminal ne reste ouverte. Les commandes `START-SOCIAL-STUDIO.cmd` et `STOP-SOCIAL-STUDIO.cmd` restent disponibles pour un usage manuel, mais elles peuvent afficher une console.
+Ces raccourcis utilisent `wscript.exe` et des scripts PowerShell cachés : aucune fenêtre PowerShell ou terminal ne reste ouverte. Le raccourci de démarrage attend que le backend et le frontend répondent, puis crée un ticket local aléatoire valide 60 secondes et utilisable une seule fois pour ouvrir directement le dashboard authentifié. Ce ticket ne contient ni mot de passe ni clé API ; s'il expire ou a déjà été utilisé, Postiz retombe sur la page de connexion. Les commandes `START-SOCIAL-STUDIO.cmd` et `STOP-SOCIAL-STUDIO.cmd` restent disponibles pour un usage manuel, mais elles peuvent afficher une console.
 
 URLs :
 
@@ -23,11 +23,11 @@ docker compose -f docker-compose.dev.yaml stop postiz-postgres postiz-redis temp
 
 Le script ne touche pas au port 3000, qui appartient à un autre projet de cette machine. Le backend Postiz utilise le port 3100.
 
-## 2. Premier compte local
+## 2. Compte local et ouverture automatique
 
-Un compte local de test `vintalyze-test@example.com` a été créé dans la base PostgreSQL locale et la session du navigateur de vérification est déjà authentifiée. Si vous ouvrez un autre navigateur, utilisez la page d’inscription ou connexion locale.
+Le compte local utilisé est celui de l’organisation Vintalyze qui possède les intégrations connectées. Le raccourci **Studio Publication** ouvre automatiquement cette session sur ce PC grâce au ticket local décrit ci-dessus ; vous n’avez pas besoin de saisir ou transmettre le mot de passe.
 
-Ne réutilisez pas ce compte de test pour des secrets ou des données de production.
+Si vous utilisez un autre poste, un autre navigateur après expiration de session, ou si le ticket automatique échoue, connectez-vous manuellement depuis la page Postiz. Ne communiquez jamais le mot de passe ou les clés API dans un chat.
 
 ## 3. Connexion de TikTok avec Buffer — connecteur recommandé
 

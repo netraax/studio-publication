@@ -39,6 +39,59 @@ export class AuthController {
     private _attributionService: AttributionService
   ) {}
 
+  @Get('/local-login')
+  async localLogin(
+    @Query('ticket') ticket: string,
+    @Req() req: Request,
+    @Res({ passthrough: false }) response: Response
+  ) {
+    const normalizedIp = (req.ip || '').replace(/^::ffff:/, '');
+    if (!['127.0.0.1', '::1'].includes(normalizedIp)) {
+      return response.status(403).type('text/plain').send('Forbidden');
+    }
+
+    try {
+      const { jwt, organizationId } =
+        await this._authService.consumeLocalLoginTicket(ticket);
+
+      response.cookie('auth', jwt, {
+        domain: getCookieUrlFromDomain(process.env.FRONTEND_URL!),
+        ...(!process.env.NOT_SECURED
+          ? {
+              secure: true,
+              httpOnly: true,
+              sameSite: 'none',
+            }
+          : {}),
+        expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365),
+      });
+
+      if (process.env.NOT_SECURED) {
+        response.header('auth', jwt);
+      }
+
+      response.cookie('showorg', organizationId, {
+        domain: getCookieUrlFromDomain(process.env.FRONTEND_URL!),
+        ...(!process.env.NOT_SECURED
+          ? {
+              secure: true,
+              httpOnly: true,
+              sameSite: 'none',
+            }
+          : {}),
+        expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365),
+      });
+
+      if (process.env.NOT_SECURED) {
+        response.header('showorg', organizationId);
+      }
+
+      return response.redirect(`${process.env.FRONTEND_URL}/social-studio`);
+    } catch (err) {
+      return response.redirect(`${process.env.FRONTEND_URL}/auth/login`);
+    }
+  }
+
   @Get('/can-register')
   async canRegister() {
     return {

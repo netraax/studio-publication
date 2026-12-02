@@ -13,6 +13,9 @@ import { NewsletterService } from '@gitroom/nestjs-libraries/newsletter/newslett
 import { AttributionService } from '@gitroom/nestjs-libraries/services/attribution/attribution.service';
 import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
+import { createHash } from 'crypto';
+import { readFile, rename, unlink } from 'fs/promises';
+import path from 'path';
 
 @Injectable()
 export class AuthService {
@@ -388,6 +391,87 @@ export class AuthService {
     }
 
     return { token: await this.storeProviderToken(provider, token) };
+  }
+
+  private localLoginTicketFiles(ticketHash: string) {
+    const roots = [
+      process.env.STUDIO_ROOT,
+      process.cwd(),
+      path.resolve(process.cwd(), '../..'),
+    ].filter(Boolean) as string[];
+
+    return [...new Set(roots)].map((root) =>
+      path.join(root, '.studio-run', 'local-login-tickets', `${ticketHash}.json`)
+    );
+  }
+
+  private async consumeLocalLoginTicketFile(ticket: string) {
+    if (!/^[a-f0-9]{96}$/.test(ticket || '')) {
+      throw new Error('Invalid local login ticket');
+    }
+
+    const ticketHash = createHash('sha256').update(ticket).digest('hex');
+    let consumedFile = '';
+
+    for (const file of this.localLoginTicketFiles(ticketHash)) {
+      try {
+        const target = `${file}.consumed`;
+        await rename(file, target);
+        consumedFile = target;
+        break;
+      } catch (err) {}
+    }
+
+    if (!consumedFile) {
+      throw new Error('Local login ticket not found');
+    }
+
+    try {
+      const raw = await readFile(consumedFile, 'utf8');
+      return JSON.parse(raw) as {
+        type?: string;
+        userId?: string;
+        organizationId?: string;
+        expiresAt?: string;
+      };
+    } finally {
+      await unlink(consumedFile).catch(() => {});
+    }
+  }
+
+  async consumeLocalLoginTicket(ticket: string) {
+    const record = await this.consumeLocalLoginTicketFile(ticket);
+
+    if (
+      record.type !== 'studio-local-login' ||
+      typeof record.userId !== 'string' ||
+      typeof record.organizationId !== 'string' ||
+      typeof record.expiresAt !== 'string' ||
+      dayjs(record.expiresAt).isBefore(dayjs())
+    ) {
+      throw new Error('Invalid local login ticket');
+    }
+
+    const user = await this._userService.getUserById(record.userId);
+    if (!user || !user.activated) {
+      throw new Error('Invalid local login user');
+    }
+
+    const organizations = await this._organizationService.getOrgsByUserId(
+      user.id
+    );
+    const organization = organizations.find(
+      (org) => org.id === record.organizationId && !org.users[0]?.disabled
+    );
+    if (!organization) {
+      throw new Error('Invalid local login organization');
+    }
+
+    delete user.password;
+    return {
+      jwt: await this.jwt(user),
+      organizationId: organization.id,
+    };
   }
 
   private async jwt(user: User) {
