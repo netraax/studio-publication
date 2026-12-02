@@ -2,10 +2,12 @@
 
 ## 1. Démarrage et arrêt simples
 
-Depuis Windows, double-cliquez sur :
+Depuis Windows, double-cliquez sur les raccourcis du bureau :
 
-- `START-SOCIAL-STUDIO.cmd` pour démarrer Docker (PostgreSQL/Redis/Temporal), backend, orchestrateur et frontend ;
-- `STOP-SOCIAL-STUDIO.cmd` pour arrêter les trois processus applicatifs Postiz lancés par le script.
+- `Studio Publication` pour démarrer Docker (PostgreSQL/Redis/Temporal), backend, orchestrateur et frontend, puis ouvrir le dashboard ;
+- `Arreter Studio Publication` pour arrêter les trois processus applicatifs Postiz lancés par le script.
+
+Ces raccourcis utilisent `wscript.exe` et des scripts PowerShell cachés : aucune fenêtre PowerShell ou terminal ne reste ouverte. Les commandes `START-SOCIAL-STUDIO.cmd` et `STOP-SOCIAL-STUDIO.cmd` restent disponibles pour un usage manuel, mais elles peuvent afficher une console.
 
 URLs :
 
