@@ -288,6 +288,7 @@ export class BufferYoutubeProvider extends SocialAbstract implements SocialProvi
           ? ['type: short']
           : []),
       ...(settings.license ? [`license: ${settings.license}`] : []),
+      `categoryId: ${JSON.stringify(settings.category_id?.trim() || '22')}`,
       ...(typeof settings.notify_subscribers === 'boolean'
         ? [`notifySubscribers: ${settings.notify_subscribers}`]
         : []),

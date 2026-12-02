@@ -32,6 +32,19 @@ const videoTypeOptions = [
   { label: 'Short', value: 'short' },
 ];
 
+const categoryOptions = [
+  { label: 'People & Blogs', value: '22' },
+  { label: 'Entertainment', value: '24' },
+  { label: 'Education', value: '27' },
+  { label: 'Science & Technology', value: '28' },
+  { label: 'Gaming', value: '20' },
+  { label: 'Music', value: '10' },
+  { label: 'Howto & Style', value: '26' },
+  { label: 'Comedy', value: '23' },
+  { label: 'Film & Animation', value: '1' },
+  { label: 'News & Politics', value: '25' },
+];
+
 const licenseOptions = [
   { label: 'Standard YouTube license', value: 'youtube' },
   { label: 'Creative Commons', value: 'creativeCommon' },
@@ -110,6 +123,18 @@ const BufferYoutubeSettings: FC = () => {
         })}
       >
         {madeForKidsOptions.map((t) => (
+          <option key={t.value} value={t.value}>
+            {t.label}
+          </option>
+        ))}
+      </Select>
+      <Select
+        label="Category"
+        {...register('category_id', {
+          value: '22',
+        })}
+      >
+        {categoryOptions.map((t) => (
           <option key={t.value} value={t.value}>
             {t.label}
           </option>
