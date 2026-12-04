@@ -3,8 +3,8 @@ import { SocialStudioComponent } from '@gitroom/frontend/components/social-studi
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Vintalyze Social Media Studio',
-  description: 'Configuration et pilotage des publications sociales Vintalyze',
+  title: 'Studio Publication',
+  description: 'Pilotage éditorial, publications et analytics sociaux',
 };
 
 export default async function Index() {

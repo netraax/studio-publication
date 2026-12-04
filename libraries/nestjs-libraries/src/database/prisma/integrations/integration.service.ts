@@ -238,7 +238,13 @@ export class IntegrationService {
     );
   }
 
-  updateIntegrationGroup(org: string, id: string, group: string) {
+  async updateIntegrationGroup(org: string, id: string, group: string) {
+    if (group) {
+      const customer = await this._integrationRepository.getCustomerById(org, group);
+      if (!customer) {
+        throw new HttpException('Unknown customer group', HttpStatus.BAD_REQUEST);
+      }
+    }
     return this._integrationRepository.updateIntegrationGroup(org, id, group);
   }
 
@@ -921,17 +927,34 @@ export class IntegrationService {
   }
 
   async updateCustomerName(orgId: string, id: string, name: string) {
-    const exists = await this._integrationRepository.getCustomerByName(
-      orgId,
-      name
-    );
-    if (exists && exists.id !== id) {
-      throw new HttpException(
-        'A group with this name already exists',
-        HttpStatus.BAD_REQUEST
-      );
+    return this.updateCustomerDetails(orgId, id, { name });
+  }
+
+  async createCustomer(
+    orgId: string,
+    data: { name: string; logoUrl?: string; color?: string }
+  ) {
+    const exists = await this._integrationRepository.getCustomerByName(orgId, data.name);
+    if (exists) {
+      throw new HttpException('A group with this name already exists', HttpStatus.BAD_REQUEST);
     }
-    return this._integrationRepository.updateCustomerName(orgId, id, name);
+    return this._integrationRepository.createCustomer(orgId, data);
+  }
+
+  async updateCustomerDetails(
+    orgId: string,
+    id: string,
+    data: { name: string; logoUrl?: string; color?: string }
+  ) {
+    const exists = await this._integrationRepository.getCustomerByName(orgId, data.name);
+    if (exists && exists.id !== id) {
+      throw new HttpException('A group with this name already exists', HttpStatus.BAD_REQUEST);
+    }
+    return this._integrationRepository.updateCustomerDetails(orgId, id, data);
+  }
+
+  archiveCustomer(orgId: string, id: string) {
+    return this._integrationRepository.archiveCustomer(orgId, id);
   }
 
   getPlugsByIntegrationId(org: string, integrationId: string) {

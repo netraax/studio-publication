@@ -38,6 +38,12 @@ export interface IAuthenticator {
     fromDate: number,
     integration?: Integration
   ): Promise<AnalyticsData[]>;
+  postsAnalytics?(
+    integrationId: string,
+    accessToken: string,
+    limit?: number
+  ): Promise<ProviderPostAnalytics[]>;
+  analyticsNetwork?(): string;
   resolveReleaseId?(
     accessToken: string,
     releaseId: string,
@@ -69,6 +75,34 @@ export interface IAuthenticator {
     id: string,
     accessToken: string
   ): Promise<{ id: string; url: string }[]>;
+}
+
+export interface ProviderPostMetric {
+  type: string;
+  name: string;
+  value: number;
+  unit: string;
+  description?: string;
+}
+
+export interface ProviderPostAnalytics {
+  remotePostId: string;
+  text?: string;
+  status?: string;
+  createdAt?: string;
+  sentAt?: string;
+  dueAt?: string;
+  externalLink?: string;
+  metricsUpdatedAt?: string | null;
+  metrics: ProviderPostMetric[] | null;
+  error?: string;
+  assets?: Array<{
+    type?: string;
+    mimeType?: string;
+    source?: string;
+    thumbnail?: string;
+    status?: string;
+  }>;
 }
 
 export interface AnalyticsBreakdown {

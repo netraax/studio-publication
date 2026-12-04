@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { fromUtc } from '@gitroom/frontend/components/layout/set.timezone';
 import { useCalendar } from '@gitroom/frontend/components/launches/calendar.context';
@@ -7,11 +7,17 @@ import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { SetSelectionModal } from '@gitroom/frontend/components/launches/calendar';
 import { AddEditModal } from '@gitroom/frontend/components/new-launch/add.edit.modal';
 import { ModalWrapperComponent } from '@gitroom/frontend/components/new-launch/modal.wrapper.component';
+import { useStudioProject } from '@gitroom/frontend/components/social-studio/studio.project.context';
 
 export const NewPost = () => {
   const fetch = useFetch();
   const modal = useModals();
   const { integrations, reloadCalendarView, sets } = useCalendar();
+  const { customerId } = useStudioProject();
+  const projectIntegrations = useMemo(
+    () => customerId === 'all' ? integrations : integrations.filter((integration) => integration.customer?.id === customerId),
+    [integrations, customerId]
+  );
   const t = useT();
 
   const createAPost = useCallback(async () => {
@@ -60,20 +66,20 @@ export const NewPost = () => {
       },
       children: (
         <AddEditModal
-          allIntegrations={integrations.map((p) => ({
+          allIntegrations={projectIntegrations.map((p) => ({
             ...p,
           }))}
           {...(set?.content ? { set: JSON.parse(set.content) } : {})}
           reopenModal={createAPost}
           mutate={reloadCalendarView}
-          integrations={integrations}
+          integrations={projectIntegrations}
           date={fromUtc(date)}
         />
       ),
       size: '80%',
       title: ``,
     });
-  }, [integrations, sets]);
+  }, [projectIntegrations, sets]);
   return (
     <button
       onClick={createAPost}

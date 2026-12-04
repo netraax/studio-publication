@@ -359,6 +359,8 @@ model Subscription {
 model Customer {
   id           String        @id @default(uuid())
   name         String
+  logoUrl      String?
+  color        String?
   orgId        String
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
@@ -524,6 +526,85 @@ model Post {
   @@index([createdAt])
   @@index([integrationId])
   @@index([releaseId])
+}
+
+model AnalyticsSyncRun {
+  id             String    @id @default(uuid())
+  organizationId String
+  integrationId  String?
+  trigger        String    @default("schedule")
+  status         String    @default("running")
+  startedAt      DateTime  @default(now())
+  finishedAt     DateTime?
+  error          String?
+  summary        Json?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([organizationId, startedAt])
+  @@index([integrationId, startedAt])
+  @@index([status, startedAt])
+}
+
+model AnalyticsChannelSnapshot {
+  id               String    @id @default(uuid())
+  organizationId   String
+  integrationId    String
+  syncRunId        String?
+  network          String
+  capturedAt       DateTime  @default(now())
+  metricsStatus    String    @default("ok")
+  metrics          Json?
+  metricsUpdatedAt DateTime?
+  error            String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([organizationId, integrationId, capturedAt])
+  @@index([organizationId, network, capturedAt])
+  @@index([syncRunId])
+}
+
+model AnalyticsPostSnapshot {
+  id               String    @id @default(uuid())
+  organizationId   String
+  integrationId    String
+  postId           String?
+  syncRunId        String?
+  remotePostId     String
+  network          String
+  capturedAt       DateTime  @default(now())
+  remoteCreatedAt  DateTime?
+  remoteSentAt     DateTime?
+  remoteStatus     String?
+  remoteUrl        String?
+  text             String?
+  media            Json?
+  metrics          Json?
+  metricsStatus    String    @default("pending")
+  metricsUpdatedAt DateTime?
+  error            String?
+  views            Float?
+  likes            Float?
+  comments         Float?
+  shares           Float?
+  saves            Float?
+  reach            Float?
+  impressions      Float?
+  engagementRate   Float?
+  follows          Float?
+  totalTimeWatched Float?
+  averageTimeWatched Float?
+  clicks           Float?
+  postCount        Float?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([organizationId, integrationId, remotePostId, capturedAt])
+  @@index([organizationId, postId, capturedAt])
+  @@index([organizationId, network, remoteCreatedAt])
+  @@index([organizationId, capturedAt])
+  @@index([syncRunId])
 }
 
 model Notifications {

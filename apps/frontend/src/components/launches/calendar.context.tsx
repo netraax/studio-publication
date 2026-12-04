@@ -26,6 +26,7 @@ import {
 } from '@gitroom/frontend/components/layout/set.timezone';
 import { timer } from '@gitroom/helpers/utils/timer';
 import { expandPostsList, expandPosts } from '@gitroom/helpers/utils/posts.list.minify';
+import { useStudioProject } from '@gitroom/frontend/components/social-studio/studio.project.context';
 extend(isoWeek);
 extend(weekOfYear);
 
@@ -175,6 +176,7 @@ export const CalendarWeekProvider: FC<{
   const [internalData, setInternalData] = useState([] as any[]);
   const [trendings] = useState<string[]>([]);
   const searchParams = useSearchParams();
+  const { customerId: studioCustomerId } = useStudioProject();
   // A 7-column week doesn't fit a phone, so default small screens (tailwind `mobile`) to the day view
   const [displaySaved, setDisplaySaved] = useCookie(
     'calendar-display',
@@ -343,6 +345,22 @@ export const CalendarWeekProvider: FC<{
     },
     []
   );
+
+  useEffect(() => {
+    const nextCustomer = studioCustomerId === 'all' ? null : studioCustomerId;
+    setFilters((current) => {
+      if ((current.customer || null) === nextCustomer) return current;
+      const next = { ...current, customer: nextCustomer };
+      const path = [
+        `startDate=${next.startDate}`,
+        `endDate=${next.endDate}`,
+        `display=${next.display}`,
+        next.customer ? `customer=${next.customer}` : ``,
+      ].filter((f) => f);
+      window.history.replaceState(null, '', `/launches?${path.join('&')}`);
+      return next;
+    });
+  }, [studioCustomerId]);
 
   const filterByChannels = useCallback(
     (list: any[]) =>

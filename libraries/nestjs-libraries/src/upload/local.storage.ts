@@ -26,6 +26,12 @@ const LOCAL_STORAGE_ALLOWED_MIME = new Set<string>([
 export class LocalStorage implements IUploadProvider {
   constructor(private uploadDirectory: string) {}
 
+  private publicUploadsPrefix() {
+    const baseUrl =
+      process.env.PUBLIC_UPLOADS_URL || process.env.FRONTEND_URL || '';
+    return `${baseUrl.replace(/\/$/, '')}/uploads`;
+  }
+
   // Files live under /YYYY/MM/DD with a random name; creates the folder
   private newFilePath(ext: string) {
     const now = new Date();
@@ -46,7 +52,7 @@ export class LocalStorage implements IUploadProvider {
     return {
       filename,
       filePath: `${dir}/${filename}`,
-      path: process.env.FRONTEND_URL + '/uploads' + `${innerPath}/${filename}`,
+      path: this.publicUploadsPrefix() + `${innerPath}/${filename}`,
     };
   }
 
@@ -142,10 +148,18 @@ export class LocalStorage implements IUploadProvider {
   // stored media name or path, so only a file inside the upload directory is
   // ever deleted: resolve() collapses any `..` segments before the comparison
   async removeFile(filePath: string): Promise<void> {
-    const publicPrefix = process.env.FRONTEND_URL + '/uploads';
+    const publicPrefixes = [
+      process.env.PUBLIC_UPLOADS_URL,
+      process.env.FRONTEND_URL,
+    ]
+      .filter((url): url is string => !!url)
+      .map((url) => `${url.replace(/\/$/, '')}/uploads`);
+    const publicPrefix = publicPrefixes.find((prefix) =>
+      filePath.startsWith(prefix)
+    );
     const base = resolve(String(this.uploadDirectory));
     const localPath = resolve(
-      filePath.startsWith(publicPrefix)
+      publicPrefix
         ? this.uploadDirectory + filePath.slice(publicPrefix.length)
         : filePath
     );

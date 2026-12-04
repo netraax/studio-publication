@@ -23,6 +23,7 @@ import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/po
 import { IntegrationTimeDto } from '@gitroom/nestjs-libraries/dtos/integrations/integration.time.dto';
 import { IntegrationNameDto } from '@gitroom/nestjs-libraries/dtos/integrations/integration.name.dto';
 import { CustomerNameDto } from '@gitroom/nestjs-libraries/dtos/integrations/customer.name.dto';
+import { CustomerDetailsDto } from '@gitroom/nestjs-libraries/dtos/integrations/customer.details.dto';
 import { PlugDto } from '@gitroom/nestjs-libraries/dtos/plugs/plug.dto';
 import {
   Disconnect,
@@ -71,13 +72,29 @@ export class IntegrationsController {
     return this._integrationService.customers(org.id);
   }
 
+  @Post('/customers')
+  async createCustomer(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: CustomerDetailsDto
+  ) {
+    return this._integrationService.createCustomer(org.id, body);
+  }
+
   @Put('/customers/:id')
   async updateCustomerName(
     @GetOrgFromRequest() org: Organization,
     @Param('id') id: string,
-    @Body() body: CustomerNameDto
+    @Body() body: CustomerDetailsDto
   ) {
-    return this._integrationService.updateCustomerName(org.id, id, body.name);
+    return this._integrationService.updateCustomerDetails(org.id, id, body);
+  }
+
+  @Delete('/customers/:id')
+  async archiveCustomer(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string
+  ) {
+    return this._integrationService.archiveCustomer(org.id, id);
   }
 
   @Put('/:id/group')

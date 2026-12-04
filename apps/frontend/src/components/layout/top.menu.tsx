@@ -22,7 +22,7 @@ export const useMenuItem = () => {
 
   const firstMenu = [
     {
-      name: t('social_studio', 'Social Studio'),
+      name: t('studio_dashboard', 'Tableau de bord'),
       icon: (
         <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none">
           <path d="M7.5 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm9 9a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0-12.8-6.2 2.6m6.2 5.9-6.2-2.4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
@@ -31,7 +31,7 @@ export const useMenuItem = () => {
       path: '/social-studio',
     },
     {
-      name: isGeneral ? t('calendar', 'Calendar') : t('launches', 'Launches'),
+      name: t('studio_calendar', 'Calendrier'),
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -52,7 +52,7 @@ export const useMenuItem = () => {
       path: '/launches',
     },
     {
-      name: 'Agent',
+      name: 'Assistant',
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -70,7 +70,7 @@ export const useMenuItem = () => {
       path: '/agents',
     },
     {
-      name: t('analytics', 'Analytics'),
+      name: t('studio_statistics', 'Statistiques'),
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -88,7 +88,7 @@ export const useMenuItem = () => {
           />
         </svg>
       ),
-      path: '/analytics',
+      path: '/studio/statistiques',
     },
     {
       name: t('automations', 'Automations'),
@@ -113,7 +113,7 @@ export const useMenuItem = () => {
       path: '/automations',
     },
     {
-      name: t('media', 'Media'),
+      name: t('studio_media', 'Médiathèque'),
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -132,6 +132,25 @@ export const useMenuItem = () => {
         </svg>
       ),
       path: '/media',
+    },
+    {
+      name: t('studio_posts', 'Publications'),
+      icon: (
+        <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none">
+          <path d="M5 4.5h14v15H5zM8.5 8h7M8.5 11.5h7M8.5 15h4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+          <path d="m15.5 6.8 3 1.7-3 1.7z" fill="currentColor"/>
+        </svg>
+      ),
+      path: '/studio/publications',
+    },
+    {
+      name: t('studio_accounts', 'Comptes et connexions'),
+      icon: (
+        <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none">
+          <path d="M8.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7 9a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM8.5 11l7 2M15.5 13l-7 2M4 20c.7-2.4 2.4-4 4.5-4s3.8 1.6 4.5 4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      ),
+      path: '/studio/comptes',
     },
   ] satisfies MenuItemInterface[] as MenuItemInterface[];
 
@@ -218,7 +237,7 @@ export const useMenuItem = () => {
       requireBilling: true,
     },
     {
-      name: t('settings', 'Settings'),
+      name: 'Paramètres',
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -248,10 +267,26 @@ export const useMenuItem = () => {
     },
   ] satisfies MenuItemInterface[] as MenuItemInterface[];
 
+  const studioPaths = [
+    '/social-studio',
+    '/studio/publications',
+    '/launches',
+    '/studio/statistiques',
+    '/media',
+    '/studio/comptes',
+  ];
+  const studioMenu = studioPaths
+    .map((path) => firstMenu.find((item) => item.path === path))
+    .filter(Boolean) as MenuItemInterface[];
+  const secondaryMenu = [
+    ...firstMenu.filter((item) => !studioPaths.includes(item.path)),
+    ...secondMenu,
+  ];
+
   return {
-    all: [...firstMenu, ...secondMenu],
-    firstMenu,
-    secondMenu,
+    all: [...studioMenu, ...secondaryMenu],
+    firstMenu: studioMenu,
+    secondMenu: secondaryMenu,
   };
 };
 

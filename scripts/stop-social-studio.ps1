@@ -47,6 +47,7 @@ function Stop-StudioProcess($name, $port, $signature) {
 Stop-StudioProcess 'frontend' 4200 'next/dist/bin/next'
 Stop-StudioProcess 'orchestrator' 3002 'dist/apps/orchestrator/src/main.js'
 Stop-StudioProcess 'backend' 3100 'dist/apps/backend/src/main.js'
+Stop-StudioProcess 'public-media' 3210 'serve-public-uploads.js'
 
 Write-Host 'Studio application processes stopped. Docker infrastructure is left running.'
 Write-Host 'To stop it too: docker compose -f docker-compose.dev.yaml stop postiz-postgres postiz-redis temporal'

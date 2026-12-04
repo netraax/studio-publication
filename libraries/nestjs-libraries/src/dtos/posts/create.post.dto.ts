@@ -109,6 +109,10 @@ export class CreatePostDto {
   @IsString()
   order?: string;
 
+  @IsOptional()
+  @IsString()
+  customer?: string;
+
   @IsDefined()
   @IsBoolean()
   shortLink: boolean;

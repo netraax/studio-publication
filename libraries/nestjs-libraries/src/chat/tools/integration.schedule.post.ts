@@ -95,6 +95,10 @@ On success, each item in output contains a previewUrl the user can open to see t
 If validation fails, the result contains output.errors describing what to fix; the call can be retried with corrected parameters.
 `,
       inputSchema: z.object({
+        customer: z
+          .string()
+          .optional()
+          .describe('Optional project/customer id from groupList. When supplied, every integrationId must belong to this project; the call is rejected before creating anything if a channel belongs to another project or to no project.'),
         socialPost: z
           .array(
             z.object({
@@ -178,12 +182,37 @@ If validation fails, the result contains output.errors describing what to fix; t
         const finalOutput = [];
 
         const integrations = {} as Record<string, Integration>;
+        const listedIntegrations = await this._integrationService.getIntegrationsList(organizationId);
+        const listedById = new Map(listedIntegrations.map((integration: any) => [integration.id, integration]));
+        if (inputData.customer) {
+          const projectExists = (await this._integrationService.customers(organizationId)).some(
+            (customer: any) => customer.id === inputData.customer
+          );
+          if (!projectExists) {
+            return {
+              output: {
+                errors: 'The requested project/customer does not exist. Use groupList to choose a valid project id.',
+              },
+            };
+          }
+        }
         for (const platform of inputData.socialPost) {
           integrations[platform.integrationId] =
             await this._integrationService.getIntegrationById(
               organizationId,
               platform.integrationId
             );
+
+          if (inputData.customer) {
+            const listed = listedById.get(platform.integrationId) as any;
+            if (!listed || listed.customer?.id !== inputData.customer) {
+              return {
+                output: {
+                  errors: `Integration ${platform.integrationId} does not belong to the requested project/customer. No post was created. Use integrationList with the project id to select a valid channel.`,
+                },
+              };
+            }
+          }
 
           // Same server-side validation as the dashboard / public API
           // (settings DTO + media checkValidity + empty / too-long content).
@@ -255,6 +284,7 @@ If validation fails, the result contains output.errors describing what to fix; t
 
           const output = await this._postsService.createPost(organizationId, {
             date: post.date,
+            customer: inputData.customer,
             type: post.type as 'draft' | 'schedule' | 'now',
             shortLink: post.shortLink,
             tags: [],

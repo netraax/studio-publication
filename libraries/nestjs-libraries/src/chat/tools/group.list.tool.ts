@@ -29,6 +29,8 @@ export class GroupListTool implements AgentToolInterface {
           z.object({
             id: z.string(),
             name: z.string(),
+            logoUrl: z.string().nullable().optional(),
+            color: z.string().nullable().optional(),
           })
         ),
       }),
@@ -43,6 +45,8 @@ export class GroupListTool implements AgentToolInterface {
             (p) => ({
               id: p.id,
               name: p.name,
+              logoUrl: (p as any).logoUrl || null,
+              color: (p as any).color || null,
             })
           ),
         };

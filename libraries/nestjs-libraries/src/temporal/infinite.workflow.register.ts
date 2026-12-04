@@ -25,6 +25,18 @@ export class InfiniteWorkflowRegister implements OnModuleInit {
           });
       } catch (err) {}
     }
+
+
+    if (!!process.env.RUN_ANALYTICS_CRON) {
+      try {
+        await this._temporalService.client
+          ?.getRawClient()
+          ?.workflow?.start('analyticsSyncWorkflow', {
+            workflowId: 'analytics-sync-workflow',
+            taskQueue: 'main',
+          });
+      } catch (err) {}
+    }
   }
 }
 

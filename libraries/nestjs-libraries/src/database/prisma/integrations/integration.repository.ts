@@ -680,6 +680,21 @@ export class IntegrationRepository {
     );
   }
 
+  async getSocialIntegrationsWithTokens(org?: string) {
+    const integrations = await this._integration.model.integration.findMany({
+      where: {
+        ...(org ? { organizationId: org } : {}),
+        type: 'social',
+        deletedAt: null,
+        disabled: false,
+        refreshNeeded: false,
+        inBetweenSteps: false,
+      },
+    });
+
+    return Promise.all(integrations.map((p) => this.decryptTokens(p)));
+  }
+
   async getIntegrationForOrder(
     id: string,
     order: string,
@@ -777,6 +792,16 @@ export class IntegrationRepository {
     });
   }
 
+  getCustomerById(orgId: string, id: string) {
+    return this._customers.model.customer.findFirst({
+      where: {
+        id,
+        orgId,
+        deletedAt: null,
+      },
+    });
+  }
+
   getCustomerByName(orgId: string, name: string) {
     return this._customers.model.customer.findFirst({
       where: {
@@ -804,6 +829,66 @@ export class IntegrationRepository {
       where: {
         orgId,
         deletedAt: null,
+      },
+      include: {
+        _count: {
+          select: {
+            integrations: true,
+          },
+        },
+      },
+      orderBy: {
+        name: 'asc',
+      },
+    });
+  }
+
+  createCustomer(orgId: string, data: { name: string; logoUrl?: string; color?: string }) {
+    return this._customers.model.customer.create({
+      data: {
+        orgId,
+        name: data.name,
+        logoUrl: data.logoUrl || null,
+        color: data.color || null,
+      },
+    });
+  }
+
+  updateCustomerDetails(
+    orgId: string,
+    id: string,
+    data: { name: string; logoUrl?: string; color?: string }
+  ) {
+    return this._customers.model.customer.update({
+      where: {
+        id,
+        orgId,
+      },
+      data: {
+        name: data.name,
+        logoUrl: data.logoUrl || null,
+        color: data.color || null,
+      },
+    });
+  }
+
+  async archiveCustomer(orgId: string, id: string) {
+    await this._integration.model.integration.updateMany({
+      where: {
+        organizationId: orgId,
+        customerId: id,
+      },
+      data: {
+        customerId: null,
+      },
+    });
+    return this._customers.model.customer.update({
+      where: {
+        id,
+        orgId,
+      },
+      data: {
+        deletedAt: new Date(),
       },
     });
   }

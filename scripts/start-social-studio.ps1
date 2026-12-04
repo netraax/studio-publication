@@ -64,7 +64,7 @@ function Start-StudioProcess($name, $filter, $port) {
 
 function Wait-StudioProcess($name, $port) {
   $pidFile = Join-Path $runDir "$name.pid"
-  $deadline = (Get-Date).AddSeconds(150)
+  $deadline = (Get-Date).AddSeconds(300)
   while ((Get-Date) -lt $deadline) {
     $ownerPid = Get-PortOwner $port
     if ($ownerPid) {
@@ -75,15 +75,42 @@ function Wait-StudioProcess($name, $port) {
     Start-Sleep -Seconds 2
   }
 
-  Write-Host "$name did not open port $port within 150 seconds. Check .studio-run/logs/$name.err.log"
+  Write-Host "$name did not open port $port within 300 seconds. Check .studio-run/logs/$name.err.log"
   return $false
 }
 
+function Start-PublicMediaServer($port) {
+  $name = 'public-media'
+  $pidFile = Join-Path $runDir "$name.pid"
+  $existingPid = Get-PortOwner $port
+  if ($existingPid) {
+    Set-Content -Path $pidFile -Value $existingPid
+    Write-Host "$name already running (pid $existingPid, port $port)"
+    return
+  }
+
+  Remove-Item $pidFile -Force -ErrorAction SilentlyContinue
+  $out = Join-Path $logDir "$name.out.log"
+  $err = Join-Path $logDir "$name.err.log"
+  $node = (Get-Command node.exe -ErrorAction Stop).Source
+  $script = Join-Path $root 'scripts\serve-public-uploads.js'
+  $process = Start-Process -FilePath $node `
+    -ArgumentList @($script) `
+    -WorkingDirectory $root `
+    -WindowStyle Hidden `
+    -RedirectStandardOutput $out `
+    -RedirectStandardError $err `
+    -PassThru
+  Write-Host "$name launcher started (pid $($process.Id), waiting for port $port)"
+}
+
+Start-PublicMediaServer 3210
 Start-StudioProcess 'backend' './apps/backend' 3100
 Start-StudioProcess 'orchestrator' './apps/orchestrator' 3002
 Start-StudioProcess 'frontend' './apps/frontend' 4200
 
 $readyResults = @(
+  Wait-StudioProcess 'public-media' 3210
   Wait-StudioProcess 'backend' 3100
   Wait-StudioProcess 'orchestrator' 3002
   Wait-StudioProcess 'frontend' 4200

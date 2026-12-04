@@ -15,6 +15,7 @@ import {
 import { TikTokDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/tiktok.dto';
 import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
 import dayjs from 'dayjs';
+import { loadBufferPostsAnalytics } from '@gitroom/nestjs-libraries/integrations/social/buffer.analytics';
 
 const endpoint = 'https://api.buffer.com';
 
@@ -330,6 +331,23 @@ export class BufferTikTokProvider extends SocialAbstract implements SocialProvid
     ];
   }
 
+  analyticsNetwork() {
+    return 'tiktok';
+  }
+
+  async postsAnalytics(
+    integrationId: string,
+    accessToken: string,
+    limit = 100
+  ) {
+    return loadBufferPostsAnalytics(
+      this.graphql.bind(this),
+      integrationId,
+      accessToken,
+      limit
+    );
+  }
+
   analyticsDays() {
     return [7, 30];
   }
@@ -350,7 +368,7 @@ export class BufferTikTokProvider extends SocialAbstract implements SocialProvid
       .subtract(Math.max(date, 1) - 1, 'day')
       .startOf('day')
       .toISOString();
-    const endDateTime = dayjs().startOf('day').toISOString();
+    const endDateTime = dayjs().toISOString();
     const data = await this.graphql(
       accessToken,
       `query ChannelMetrics { aggregatedPostMetrics(input: { organizationId: ${JSON.stringify(organizationId)}, channelIds: [${JSON.stringify(integrationId)}], startDateTime: ${JSON.stringify(startDateTime)}, endDateTime: ${JSON.stringify(endDateTime)} }) { metrics { type name value unit } metricsUpdatedAt } }`

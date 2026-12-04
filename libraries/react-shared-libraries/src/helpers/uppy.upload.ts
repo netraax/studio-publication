@@ -87,8 +87,14 @@ export class WaitForMediaProcessing extends BasePlugin<any, any, any> {
       // a file that only existed to be converted has nothing to fall back to
       const usable = /\.(png|jpe?g|gif|webp|mp4)$/i.test(media.name || '');
       if (!usable) {
-        this.uppy.info(media.processingError || this.opts.fallbackMessage, 'error', 5000);
-        this.uppy.setFileState(id, { error: media.processingError || 'failed' } as any);
+        this.uppy.info(
+          media.processingError || this.opts.fallbackMessage,
+          'error',
+          5000
+        );
+        this.uppy.setFileState(id, {
+          error: media.processingError || 'failed',
+        } as any);
         this.uppy.emit('postprocess-complete', this.uppy.getFile(id));
         return;
       }
@@ -104,6 +110,27 @@ export class WaitForMediaProcessing extends BasePlugin<any, any, any> {
     this.uppy.emit('postprocess-complete', this.uppy.getFile(id));
   };
 }
+const readCookie = (name: string) => {
+  if (typeof document === 'undefined') {
+    return '';
+  }
+
+  return document.cookie
+    .split('; ')
+    .find((row) => row.startsWith(`${name}=`))
+    ?.split('=')[1];
+};
+
+const loadNonSecuredHeaders = () => {
+  return ['auth', 'showorg', 'impersonate'].reduce((all, name) => {
+    const value = readCookie(name);
+    if (value) {
+      all[name] = value;
+    }
+    return all;
+  }, {} as Record<string, string>);
+};
+
 const fetchUploadApiEndpoint = async (
   fetch: any,
   endpoint: string,
@@ -129,7 +156,8 @@ const fetchUploadApiEndpoint = async (
 export const getUppyUploadPlugin = (
   provider: string,
   fetch: any,
-  backendUrl: string
+  backendUrl: string,
+  isSecured = true
 ) => {
   switch (provider) {
     case 'cloudflare':
@@ -189,7 +217,8 @@ export const getUppyUploadPlugin = (
         plugin: XHRUpload,
         options: {
           endpoint: `${backendUrl}/media/upload-server`,
-          withCredentials: true,
+          withCredentials: isSecured,
+          ...(isSecured ? {} : { headers: loadNonSecuredHeaders }),
         },
       };
 

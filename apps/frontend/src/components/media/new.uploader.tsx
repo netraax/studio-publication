@@ -52,6 +52,7 @@ export function useUppyUploader(props: {
     backendUrl,
     disableImageCompression,
     mediaProcessing,
+    isSecured,
   } = useVariables();
   const { onUploadSuccess, allowedFileTypes } = props;
   const fetch = useFetch();
@@ -178,7 +179,8 @@ export function useUppyUploader(props: {
     const { plugin, options } = getUppyUploadPlugin(
       storageProvider,
       fetch,
-      backendUrl
+      backendUrl,
+      isSecured
     );
 
     uppy2.use(plugin, options);

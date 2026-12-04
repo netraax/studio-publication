@@ -15,6 +15,7 @@ import {
 import { BufferInstagramDto } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/buffer.instagram.dto';
 import { Rules } from '@gitroom/nestjs-libraries/chat/rules.description.decorator';
 import dayjs from 'dayjs';
+import { loadBufferPostsAnalytics } from '@gitroom/nestjs-libraries/integrations/social/buffer.analytics';
 
 const endpoint = 'https://api.buffer.com';
 
@@ -352,6 +353,23 @@ export class BufferInstagramProvider extends SocialAbstract implements SocialPro
     ];
   }
 
+  analyticsNetwork() {
+    return 'instagram';
+  }
+
+  async postsAnalytics(
+    integrationId: string,
+    accessToken: string,
+    limit = 100
+  ) {
+    return loadBufferPostsAnalytics(
+      this.graphql.bind(this),
+      integrationId,
+      accessToken,
+      limit
+    );
+  }
+
   analyticsDays() {
     return [7, 30];
   }
@@ -372,7 +390,7 @@ export class BufferInstagramProvider extends SocialAbstract implements SocialPro
       .subtract(Math.max(date, 1) - 1, 'day')
       .startOf('day')
       .toISOString();
-    const endDateTime = dayjs().startOf('day').toISOString();
+    const endDateTime = dayjs().toISOString();
     const data = await this.graphql(
       accessToken,
       `query ChannelMetrics { aggregatedPostMetrics(input: { organizationId: ${JSON.stringify(organizationId)}, channelIds: [${JSON.stringify(integrationId)}], startDateTime: ${JSON.stringify(startDateTime)}, endDateTime: ${JSON.stringify(endDateTime)} }) { metrics { type name value unit } metricsUpdatedAt } }`

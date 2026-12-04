@@ -524,6 +524,12 @@ export class PostsService {
             );
           }
 
+          if (body.customer && integration.customerId !== body.customer) {
+            throw new BadRequestException(
+              `Integration with id ${post.integration.id} does not belong to the selected project`
+            );
+          }
+
           return {
             type: replaceDraft ? 'schedule' : body?.type,
             ...post,
