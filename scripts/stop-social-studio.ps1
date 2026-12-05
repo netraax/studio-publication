@@ -4,6 +4,23 @@ $ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent $PSScriptRoot
 $runDir = Join-Path $root '.studio-run'
 
+function Get-DotEnvValue($name, $default) {
+  $envFile = Join-Path $root '.env'
+  if (Test-Path $envFile) {
+    $pattern = '^' + [regex]::Escape($name) + '='
+    $line = Get-Content $envFile | Where-Object { $_ -match $pattern } | Select-Object -First 1
+    if ($line) {
+      return (($line -replace '^[^=]+=', '') -replace '^"', '' -replace '"$', '')
+    }
+  }
+  return $default
+}
+
+$backendPort = [int](Get-DotEnvValue 'PORT' '3100')
+$backendUrl = Get-DotEnvValue 'NEXT_PUBLIC_BACKEND_URL' "http://localhost:$backendPort"
+try { $backendPort = ([uri]$backendUrl).Port } catch {}
+$orchestratorPort = [int](Get-DotEnvValue 'ORCHESTRATOR_PORT' '3002')
+
 function Get-PortOwner($port) {
   $connection = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
     Select-Object -First 1
@@ -45,8 +62,8 @@ function Stop-StudioProcess($name, $port, $signature) {
 }
 
 Stop-StudioProcess 'frontend' 4200 'next/dist/bin/next'
-Stop-StudioProcess 'orchestrator' 3002 'dist/apps/orchestrator/src/main.js'
-Stop-StudioProcess 'backend' 3100 'dist/apps/backend/src/main.js'
+Stop-StudioProcess 'orchestrator' $orchestratorPort 'dist/apps/orchestrator/src/main.js'
+Stop-StudioProcess 'backend' $backendPort 'dist/apps/backend/src/main.js'
 Stop-StudioProcess 'public-media' 3210 'serve-public-uploads.js'
 
 Write-Host 'Studio application processes stopped. Docker infrastructure is left running.'

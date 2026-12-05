@@ -20,6 +20,36 @@ import { HttpExceptionFilter } from '@gitroom/nestjs-libraries/services/exceptio
 import { ConfigurationChecker } from '@gitroom/helpers/configuration/configuration.checker';
 import { startMcp } from '@gitroom/nestjs-libraries/chat/start.mcp';
 
+
+function installEcoShutdownControl(app: any) {
+  const token = process.env.STUDIO_ECO_CONTROL_TOKEN;
+  if (!token) return;
+
+  app.use('/eco-control/shutdown', (req: any, res: any) => {
+    const remote = req.socket?.remoteAddress || '';
+    const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(remote);
+    if (
+      req.method !== 'POST' ||
+      !local ||
+      req.headers['x-studio-eco-token'] !== token
+    ) {
+      res.status(403).json({ status: 'forbidden' });
+      return;
+    }
+
+    res.status(202).json({ status: 'closing' });
+    setImmediate(() => {
+      void app
+        .close()
+        .then(() => process.exit(0))
+        .catch((error: unknown) => {
+          console.error('Eco shutdown close failed', error);
+          process.exit(1);
+        });
+    });
+  });
+}
+
 async function start() {
   const app = await NestFactory.create(AppModule, {
     rawBody: true,
@@ -93,6 +123,8 @@ async function start() {
   loadSwagger(app);
 
   const port = process.env.PORT || 3000;
+
+  installEcoShutdownControl(app);
 
   try {
     await app.listen(port);

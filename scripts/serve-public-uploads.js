@@ -55,19 +55,25 @@ const notFound = (req, res) =>
     req.method === 'HEAD' ? '' : 'not found'
   );
 
+const controlToken = process.env.STUDIO_ECO_CONTROL_TOKEN;
+
+const closeControlledServer = (server, res) => {
+  end(
+    res,
+    202,
+    { 'content-type': 'application/json; charset=utf-8' },
+    JSON.stringify({ status: 'closing' })
+  );
+  setImmediate(() => {
+    server.close(() => process.exit(0));
+    if (typeof server.closeIdleConnections === 'function') {
+      server.closeIdleConnections();
+    }
+  });
+};
+
 const server = http.createServer((req, res) => {
   if (!req.url) return notFound(req, res);
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    return end(
-      res,
-      405,
-      {
-        allow: 'GET, HEAD',
-        'content-type': 'text/plain; charset=utf-8',
-      },
-      'method not allowed'
-    );
-  }
 
   let url;
   try {
@@ -78,6 +84,37 @@ const server = http.createServer((req, res) => {
       400,
       { 'content-type': 'text/plain; charset=utf-8' },
       'bad request'
+    );
+  }
+
+  if (url.pathname === '/eco-control/shutdown') {
+    const remote = req.socket.remoteAddress || '';
+    const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(remote);
+    if (
+      req.method !== 'POST' ||
+      !local ||
+      !controlToken ||
+      req.headers['x-studio-eco-token'] !== controlToken
+    ) {
+      return end(
+        res,
+        403,
+        { 'content-type': 'application/json; charset=utf-8' },
+        JSON.stringify({ status: 'forbidden' })
+      );
+    }
+    return closeControlledServer(server, res);
+  }
+
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return end(
+      res,
+      405,
+      {
+        allow: 'GET, HEAD',
+        'content-type': 'text/plain; charset=utf-8',
+      },
+      'method not allowed'
     );
   }
 

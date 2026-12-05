@@ -10,6 +10,23 @@ $nodeDir = Join-Path $root '.tools\node-v22.23.4-win-x64'
 if (Test-Path $nodeDir) { $env:Path = "$nodeDir;$env:Path" }
 $pnpm = (Get-Command pnpm.cmd -ErrorAction Stop).Source
 
+function Get-DotEnvValue($name, $default) {
+  $envFile = Join-Path $root '.env'
+  if (Test-Path $envFile) {
+    $pattern = '^' + [regex]::Escape($name) + '='
+    $line = Get-Content $envFile | Where-Object { $_ -match $pattern } | Select-Object -First 1
+    if ($line) {
+      return (($line -replace '^[^=]+=', '') -replace '^"', '' -replace '"$', '')
+    }
+  }
+  return $default
+}
+
+$backendPort = [int](Get-DotEnvValue 'PORT' '3100')
+$backendUrl = Get-DotEnvValue 'NEXT_PUBLIC_BACKEND_URL' "http://localhost:$backendPort"
+try { $backendPort = ([uri]$backendUrl).Port } catch {}
+$orchestratorPort = [int](Get-DotEnvValue 'ORCHESTRATOR_PORT' '3002')
+
 function Get-PortOwner($port) {
   $connection = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
     Select-Object -First 1
@@ -105,14 +122,14 @@ function Start-PublicMediaServer($port) {
 }
 
 Start-PublicMediaServer 3210
-Start-StudioProcess 'backend' './apps/backend' 3100
-Start-StudioProcess 'orchestrator' './apps/orchestrator' 3002
+Start-StudioProcess 'backend' './apps/backend' $backendPort
+Start-StudioProcess 'orchestrator' './apps/orchestrator' $orchestratorPort
 Start-StudioProcess 'frontend' './apps/frontend' 4200
 
 $readyResults = @(
   Wait-StudioProcess 'public-media' 3210
-  Wait-StudioProcess 'backend' 3100
-  Wait-StudioProcess 'orchestrator' 3002
+  Wait-StudioProcess 'backend' $backendPort
+  Wait-StudioProcess 'orchestrator' $orchestratorPort
   Wait-StudioProcess 'frontend' 4200
 )
 
@@ -123,6 +140,6 @@ if ($readyResults -contains $false) {
 Write-Host ''
 Write-Host 'Social Studio is ready. Useful URLs:'
 Write-Host '  Dashboard:     http://localhost:4200/social-studio'
-Write-Host '  Backend API:   http://localhost:3100'
-Write-Host '  Orchestrator:  http://localhost:3002/health/status'
+Write-Host "  Backend API:   http://localhost:$backendPort"
+Write-Host "  Orchestrator:  http://localhost:$orchestratorPort/health/status"
 Write-Host 'Logs are in .studio-run/logs. Use scripts/stop-social-studio.ps1 to stop.'
