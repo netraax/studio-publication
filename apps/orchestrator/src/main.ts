@@ -29,9 +29,13 @@ function installEcoShutdownControl(app: any) {
 
     res.status(202).json({ status: 'closing' });
     setImmediate(() => {
-      void app.close().catch((error: unknown) => {
-        console.error('Eco shutdown close failed', error);
-      });
+      void app
+        .close()
+        .then(() => process.exit(0))
+        .catch((error: unknown) => {
+          console.error('Eco shutdown close failed', error);
+          process.exit(1);
+        });
     });
   });
 }
